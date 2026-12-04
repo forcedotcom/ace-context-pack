@@ -18,7 +18,7 @@ Don't include customer data, org IDs, credentials or other private details in an
 ## For maintainers: adding or updating a pack
 
 1. Copy [`templates/PACK.md`](templates/PACK.md) to `packs/<industry>/<pack>/PACK.md`. Folder names are kebab-case.
-2. Fill in the frontmatter (rules below) and the body. Put supporting files in `references/` as `.md` and link them with relative links.
+2. Fill in the frontmatter (rules below) and the body, following [docs/authoring.md](docs/authoring.md), and delete the template's **Guide** blocks. Put supporting files in `references/` as `.md` and link them with relative links.
 3. Add or update the pack's row in the [README catalog](README.md#catalog), linked to `packs/<industry>/<pack>/`.
 4. Add a line to [CHANGELOG.md](CHANGELOG.md).
 5. Open a pull request. It needs one CODEOWNERS approval.
