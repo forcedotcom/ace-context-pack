@@ -13,16 +13,25 @@ A context pack is a folder of Markdown files that describes the business context
 
 Review each pack and adapt it to your business before you use it.
 
+## Write your own pack
+
+1. Copy [`templates/PACK.md`](templates/PACK.md). It explains every section and annotation inline.
+2. Read [docs/authoring.md](docs/authoring.md) for the annotations (`:parameter`, `{profile}`, `Limit:`, `{facts}`, `{preferences}`, `{summary}`, `{messages}`). It also explains how the pack decides who it is about (employee or customer) and the Data 360 naming traps.
+3. Start from the catalog pack closest to your use case.
+
 ## Catalog
 
-| Pack | Industry | Description | Status |
-|---|---|---|---|
-| [benefits-claims-status](packs/benefits/claims-status/) | Benefits | An employee's own health and dental claims and their recorded status | published |
-| [benefits-coverage-explainer](packs/benefits/coverage-explainer/) | Benefits | Current health and dental enrollments, covered family members and monthly cost | published |
-| [benefits-life-event](packs/benefits/life-event/) | Benefits | How a life event such as marriage affects an employee's health and dental benefits | published |
+The **For** column says who the pack is about. The platform currently infers this from the pack's Purpose text. See [docs/authoring.md](docs/authoring.md#who-the-pack-is-about-employee-or-customer).
+
+| Pack | Industry | For | Description | Status |
+|---|---|---|---|---|
+| [benefits-claims-status](packs/benefits/claims-status/) | Benefits | Employee | An employee's own health and dental claims and their recorded status | published |
+| [benefits-coverage-explainer](packs/benefits/coverage-explainer/) | Benefits | Employee | Current health and dental enrollments, covered family members and monthly cost | published |
+| [benefits-life-event](packs/benefits/life-event/) | Benefits | Employee | How a life event such as marriage affects an employee's health and dental benefits | published |
+| [sales-seller-account-insights](packs/sales/seller-account-insights/) | Sales | Employee (User) | A seller's owned accounts, open and closed opportunities, pipeline by account and key stakeholders | published |
 
 <!-- Add one row per pack, linked to its folder, e.g.
-| [retail-orders](packs/retail/orders/) | Retail | Order lookup, status and returns | published |
+| [retail-orders](packs/retail/orders/) | Retail | Customer (Individual) | Order lookup, status and returns | published |
 -->
 
 ## How to copy a pack
