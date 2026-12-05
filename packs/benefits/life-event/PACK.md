@@ -4,7 +4,7 @@ description: Helps an employee understand how a recent life event such as marria
 metadata:
   industry: benefits
   status: published
-  lastUpdated: 2026-11-19
+  lastUpdated: 2026-12-05
 ---
 
 # Benefits_Life_Event
@@ -35,4 +35,4 @@ The monthly employee contribution for every health and dental plan at every cove
 Limit: up to 20
 
 ## Parameters
-- member_id: The employee who is chatting with the agent, supplied by the platform from the signed-in session and never taken from what the employee types
+- member_id {profile}: The employee who is chatting with the agent, supplied by the platform from the signed-in session and never taken from what the employee types

@@ -17,13 +17,13 @@ metadata:
 > 2. Delete every **Guide** block, including this one.
 > 3. Upload or paste the Markdown from the H1 title onward. The frontmatter between the `---` lines is catalog metadata for this repository only.
 >
-> See [docs/authoring.md](../docs/authoring.md) for annotations, choosing who the pack is about, naming traps and worked examples.
+> See [docs/authoring.md](../docs/authoring.md) for the full annotation reference, how a pack decides who it is about, naming traps and limits.
 
 # <PackApiName>
 
 > **Guide: title**
 >
-> One H1 per pack. Use an API-safe name with letters, digits and underscores, no spaces, for example `Seller_Account_Insights` or `SellerAccountInsights`.
+> One H1 per pack. The parser requires it, but the pack is identified by the API name you give it when you save it, not by the H1. Use the same name in both to avoid confusion: letters, digits, underscores or hyphens, starting with a letter or digit, up to 128 characters.
 
 ## Purpose
 
@@ -36,7 +36,7 @@ metadata:
 > **Guide: Purpose**
 >
 > - **Required.** This is the most important section.
-> - **It decides who the pack is about.** The compiler reads the Purpose to decide whether the pack serves an **employee** (keyed on the User object) or an **end customer** (keyed on an Individual or Unified Individual). Say it explicitly, for example "The current user is an employee in a sales role, not an end customer."
+> - **It decides who the pack is about.** The platform reads the Purpose and the query needs and decides whether the pack is for an **employee** (keyed on the User) or a **customer** (keyed on the Individual). If it can't tell, it treats the pack as a customer pack. Say it explicitly, for example "The current user is an employee in a sales role, not an end customer."
 > - Include one or two example questions the agent should be able to answer.
 > - State the boundaries: what the agent must not infer, promise or change, and what an empty result means.
 
@@ -44,39 +44,64 @@ metadata:
 
 > **Guide: Data Needs**
 >
-> - **Required.** Add one H3 per piece of evidence the agent needs. The H3 name, for example `open_opportunities` or `openOpportunities`, is the name the agent sees, so keep it short and descriptive.
-> - Write each need as ordinary prose. Cover what to return, **for whom** (reference a `:parameter`), which related records to follow, the order (for example "newest first"), any time window, and what "no records" means.
-> - Name business objects the way your data space names them. In Data 360 a contact is an **account contact**, and email addresses and phone numbers live in separate **contact point email** and **contact point phone** objects.
-> - End every need with a `Limit:` line. Missing limits are not treated as "unlimited", and capped results are not guaranteed to be complete.
+> - **Required.** Add one H3 per piece of evidence the agent needs, up to **20** per pack, each with a unique name and at most **4096 characters**. The H3 name, for example `openOpportunities`, is the name the agent sees.
+> - There are two kinds of need:
+>   - a **query need**: prose describing records, a document search or a graph traversal;
+>   - a **memory or conversation need**: a single marker such as `{facts}` or `{summary}`.
+> - End every need with a `Limit:` line. If you leave it out, the limit is 20.
 
-### <need_name>
+### <recordsNeed>
 
-<Return the <records> for <the person or record> :<parameter_name>, including <the facts the agent needs>, <ordering>. Include only <scope rule>. Return no records when <condition>.>
-
-Limit: up to 10
-
-### <shared_reference_need>
-
-<Shared, non-personal reference data the agent needs, such as a plan list or a rate card. Say explicitly that it is not about the current user.>
+<Return the <records> for <the person or record> :<parameter_name>, including <the facts the agent needs>, <ordering>. Include only <inclusion rule>. Return no records when <condition>.>
 
 Limit: up to 10
 
-### <memory_need>
+> **Guide: query need, records**
+>
+> - Cover what to return, **for whom** (reference a `:parameter`), which related records to follow, the order (for example "newest first") and any time window.
+> - Spell out inclusion rules. "Only ACTIVE, effective on or before now, with no end date or a future end date" works better than "current".
+> - Name objects and fields the way a business user would. In Data 360 a contact is an **account contact**, and email addresses and phone numbers live in separate **contact point email** and **contact point phone** objects.
 
-{preferences} <Optional recall query, for example: Preferences the user has shared, such as how they like summaries formatted.>
+### <documentSearchNeed>
+
+<Search the <published handbook or knowledge collection> for passages that match :query. Return the matching passage text, its source record and relevance score. Use search index <index_api_name>_index__dlm.>
+
+Limit: 3
+
+> **Guide: query need, document search (optional)**
+>
+> Say what to search and name the search index when you know it; its API name ends in `_index__dlm`. Here `Limit:` is the number of hits returned.
+
+### <graphNeed> #KG
+
+<Return <knowledge graph name> rules that apply to <the records> of :<parameter_name>. Traverse <Node A> to <Node B> to <Node C>. Include <fields>. Keep only rules that relate to <topic>.>
 
 Limit: 5
 
-> **Guide: memory needs (optional)**
+> **Guide: query need, graph traversal (optional)**
 >
-> A memory need holds exactly one macro and nothing else except an optional recall query and a `Limit:` line. Don't add `:parameters` to memory needs; the platform binds them to the current user and conversation.
+> Write the path through the knowledge graph in the sentence, for example "Traverse Benefit Plan to Coverage to Topic to Rule". The reference sample puts `#KG` after the name of a graph need, as shown above.
+
+### <memoryNeed>
+
+{preferences} <Required sentence describing which preferences to recall, for example: Preferences the user has shared about how they like pipeline summarized.>
+
+Limit: 5
+
+> **Guide: memory and conversation needs (optional)**
 >
-> | Macro | Returns | Recall query allowed |
+> Each of these needs holds exactly one marker and a `Limit:` line. Here `Limit:` caps the number of items.
+>
+> | Marker | Returns | What follows the marker |
 > |---|---|---|
-> | `{preferences}` | Preferences the user has shared | Yes, after the macro |
-> | `{facts}` | Facts the user has shared | Yes, after the macro |
-> | `{summary}` | A short recap of the conversation so far | No |
-> | `{messages}` | Recent messages in the conversation | No |
+> | `{summary}` | A recap of the conversation so far | Nothing |
+> | `{messages}` | The conversation transcript | Nothing |
+> | `{facts}` | Facts the user has shared | **Required** sentence describing which facts to recall |
+> | `{preferences}` | Preferences the user has shared | **Required** sentence describing which preferences to recall |
+> | `{runtimeFacts}` | Facts narrowed by a value passed at runtime | **Required** sentence that includes a `:parameter`, for example `Enrollment dates confirmed for :planyear` |
+> | `{runtimePreferences}` | Preferences narrowed by a value passed at runtime | **Required** sentence that includes a `:parameter`, for example `Insurance preferences narrowed by :coverageType` |
+>
+> Only `{runtimeFacts}` and `{runtimePreferences}` take a `:parameter`. Memory needs don't count when the platform decides whether the pack is for an employee or a customer.
 
 ## Business Definitions
 
@@ -95,5 +120,7 @@ Limit: 5
 > **Guide: Parameters**
 >
 > - Required when any need uses a `:parameter`. Declare every `:parameter` you reference, one bullet each: `- name: description`.
-> - Mark **at most one** parameter with `{profile}`. It identifies the person the pack is about, either the User for employee packs or the Individual or Unified Individual for customer packs. Its name doesn't have to be `user_id`.
-> - Parameters are filled in by the host application at runtime. Say where each value comes from and that it is trusted. The pack never grants access by itself; the host must still enforce identity and record access.
+> - Mark **at most one** parameter with `{profile}`: the id of the person the pack is about. Its name doesn't have to be `user_id`.
+> - On the agent's **initial** context pack, the platform fills the `{profile}` parameter from the current user's id. On any other pack, the caller must pass it like any other parameter.
+> - The caller supplies every other parameter at runtime. A need whose parameter is missing is left out of the response.
+> - The pack never grants access by itself. The host application must still enforce identity and record access.
