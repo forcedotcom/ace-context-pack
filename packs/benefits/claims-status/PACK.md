@@ -4,7 +4,7 @@ description: Explains an employee's own health and dental claims (procedure, dat
 metadata:
   industry: benefits
   status: published
-  lastUpdated: 2026-11-19
+  lastUpdated: 2026-12-05
 ---
 
 # Benefits_Claims_Status
@@ -23,4 +23,4 @@ The names and types of the company's health and dental plans, such as medical or
 Limit: up to 10
 
 ## Parameters
-- member_id: The employee who is chatting with the agent, supplied by the platform from the signed-in session and never taken from what the employee types
+- member_id {profile}: The employee who is chatting with the agent, supplied by the platform from the signed-in session and never taken from what the employee types

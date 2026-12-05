@@ -4,7 +4,7 @@ description: Explains which health and dental plans an employee is enrolled in t
 metadata:
   industry: benefits
   status: published
-  lastUpdated: 2026-11-19
+  lastUpdated: 2026-12-05
 ---
 
 # Benefits_Coverage_Explainer
@@ -31,4 +31,4 @@ The monthly employee contribution for every plan at every coverage level, for ex
 Limit: up to 20
 
 ## Parameters
-- member_id: The employee who is chatting with the agent, supplied by the platform from the signed-in session and never taken from what the employee types
+- member_id {profile}: The employee who is chatting with the agent, supplied by the platform from the signed-in session and never taken from what the employee types

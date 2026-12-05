@@ -16,12 +16,12 @@ Review each pack and adapt it to your business before you use it.
 ## Write your own pack
 
 1. Copy [`templates/PACK.md`](templates/PACK.md). It explains every section and annotation inline.
-2. Read [docs/authoring.md](docs/authoring.md) for the annotations (`:parameter`, `{profile}`, `Limit:`, `{facts}`, `{preferences}`, `{summary}`, `{messages}`). It also explains how the pack decides who it is about (employee or customer) and the Data 360 naming traps.
+2. Read [docs/authoring.md](docs/authoring.md) for the kinds of data need (records, document search, graph traversal) and the annotations (`:parameter`, `{profile}`, `Limit:`, `{summary}`, `{messages}`, `{facts}`, `{preferences}`, `{runtimeFacts}`, `{runtimePreferences}`). It also explains how the pack decides who it is about (employee or customer) and the Data 360 naming traps.
 3. Start from the catalog pack closest to your use case.
 
 ## Catalog
 
-The **For** column says who the pack is about. The platform currently infers this from the pack's Purpose text. See [docs/authoring.md](docs/authoring.md#who-the-pack-is-about-employee-or-customer).
+The **For** column says who the pack is about. The platform infers this from the pack's Purpose and query needs. See [docs/authoring.md](docs/authoring.md#who-the-pack-is-about-employee-or-customer).
 
 | Pack | Industry | For | Description | Status |
 |---|---|---|---|---|
