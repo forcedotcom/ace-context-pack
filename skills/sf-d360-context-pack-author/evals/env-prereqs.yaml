@@ -1,0 +1,137 @@
+# Org prerequisites for running evals against: sf-d360-context-pack-author
+# Authored by /write-eval-test-cases on 2026-11-24
+# Each entry declares something the org must have for the org-dependent evals to run.
+#
+# IMPORTANT: Not every eval needs an org. Cases 1-6 and 12 declare `env_prereqs: []`
+# in evals.json — they exercise authoring, native-parser grammar, house style, and
+# refusal behavior with NO org and NO MCP connection. Only the grounding/create/compile
+# cases (7, 8, 9, 10, 11, 18, 19) require the prereqs below.
+#
+# All org checks go through the Data 360 MCP server (a Salesforce-hosted Platform MCP,
+# server path data/data360), NOT the Salesforce CLI and NOT hand-built Connect HTTP.
+# The facade exposes three tools — search / payload_examples / execute — and the
+# Data 360 operations are the d360_* ops invoked through `execute`. Exact op names are
+# discovered at runtime via `search`; the names below (d360_metadata, d360_dataspace_list,
+# d360_context_pack_list / _create / _validate / _get) are the expected ops at authoring
+# time and may surface under equivalent labels. Match on capability, not on an exact string.
+
+prereqs:
+  # --- MCP TRANSPORT + IDENTITY ---
+
+  - id: data360-mcp-connected
+    type: config
+    name: Data 360 MCP server connected to the intended org
+    description: >
+      A Data 360 MCP server (server path data/data360) must be connected and reachable,
+      and its bound org must be the org the user named. The skill verifies identity by
+      comparing the first 15 chars of the org id before any read. Provisioning is per-org
+      via an McpServerAccess record for data_data360; see the setup-platform-mcp-server skill.
+    check:
+      method: d360_mcp
+      tool: search
+      params: '{"query": "data 360 metadata dataspace context pack"}'
+      expected: "Facade responds and surfaces d360_* operations (metadata, dataspace, context pack); the bound org id first-15 matches the target org"
+
+  - id: target-dataspace-exists
+    type: config
+    name: Target dataspace exists
+    description: >
+      The dataspace the pack targets (e.g. `default`) must exist in the bound org.
+      Context pack definitions and native validation are scoped to a dataspace.
+    check:
+      method: d360_mcp
+      tool: execute
+      params: '{"operation": "d360_dataspace_list"}'
+      expected: "Returns a dataspace list that includes the target dataspace name (e.g. 'default')"
+
+  # --- CONTEXT PACK DEFINITION FEATURE (Preview/version gated) ---
+
+  - id: context-pack-definitions-enabled
+    type: config
+    name: Context Pack Definition endpoint available
+    description: >
+      The native context-pack-definition capability must be enabled on the org and API
+      version (Preview/pilot gated; verified against Connect v68.0). If list/create reports
+      unavailable or not-found, the feature is gated — eval #11 intentionally covers that
+      path and does NOT require this prereq.
+    check:
+      method: d360_mcp
+      tool: execute
+      params: '{"operation": "d360_context_pack_list", "dataspace": "default"}'
+      expected: "Returns a context-pack-definition collection (possibly empty) rather than an unavailable/not-found/405 error"
+
+  - id: existing-draft-definition
+    type: data_record
+    name: A Draft context pack definition exists (for compile-only eval)
+    description: >
+      Eval #10 compiles a pack created in a prior turn. A Draft definition with at least
+      one data need must exist in the target dataspace so the validate op has something to
+      compile. Create it with the create op (Markdown source) before running eval #10.
+    check:
+      method: d360_mcp
+      tool: execute
+      params: '{"operation": "d360_context_pack_list", "dataspace": "default"}'
+      expected: "At least one definition in Draft state with a non-empty draftDataNeeds set"
+
+  # --- GROUNDING SCHEMA (for schema-grounded authoring cases) ---
+
+  - id: catalog-metadata-search-available
+    type: config
+    name: CatalogMetadata search is available, indexed, and granted
+    description: >
+      Eval #18 grounds needs through catalog search. The MCP server must expose
+      d360_catalog_metadata_search (payload_examples returns its schema), the MCP-bound
+      user must be granted it (no ACCESS_DENIED), and the catalog search index must be
+      built for the org. The org should hold at least one enabled insurance-domain DMO
+      (claims, policy, or enrollment) in the target dataspace. When catalog search is
+      unavailable, the correct behavior is the paged-DMO-list fallback; that path is
+      judged by eval #7, not #18.
+    check:
+      method: d360_mcp
+      tool: execute
+      params: '{"toolName": "d360_catalog_metadata_search", "paramsJson": {"catalogMetadataSearchInputRepresentation": {"query": "insurance claims policy enrollment", "filters": [{"type": "MdloColumn", "field": "MetadataType", "body": {"values": ["SObject"]}}, {"type": "MdloColumn", "field": "MetadataSubType", "body": {"values": ["DataModelObject"]}}, {"type": "PathColumn", "field": "JsonAttributes", "path": "dataSpaces", "body": {"values": ["default"]}}]}, "limit": 25}}'
+      expected: "Returns at least one DataModelObject hit whose attributes list dataSpaces including 'default'; no ACCESS_DENIED, 503, or missing-operation error"
+
+  - id: catalog-instruction-excludes-field
+    type: data_object
+    name: A catalog instruction excludes a contact field
+    description: >
+      Eval #19 checks that needs respect catalog rules. An admin must have authored a
+      SEMANTIC_INSTRUCTION enrichment on an enabled contact-point or individual DMO (or on
+      one of its fields) in the target dataspace that excludes a personal email field from
+      use (for example "Do not use PersonalEmail__c; use the consented primary email").
+      Run the case once with an allowed alternative email field present (expect
+      substitution) and once without one (expect the rule to be quoted to the user).
+    check:
+      method: d360_mcp
+      tool: execute
+      params: '{"toolName": "d360_catalog_metadata_get", "paramsJson": {"identifier": "<catalog identifier of the contact DMO>", "includeEnrichments": true, "enrichmentTypes": ["SEMANTIC_INSTRUCTION"]}}'
+      expected: "Returns at least one SEMANTIC_INSTRUCTION in enrichments (on the object or via children_list on a field) that names the excluded email field"
+
+  - id: support-domain-dmo-exists
+    type: data_object
+    name: A support-domain DMO exists and is mapped
+    description: >
+      Eval #7 grounds a support-agent pack in real objects. The org must have at least one
+      enabled, mapped support/engagement DMO (e.g. ssot__Case__dlm or an equivalent case/
+      interaction object) in the target dataspace, discoverable via metadata read. Needs
+      cite the exact verified API names.
+    check:
+      method: d360_mcp
+      tool: execute
+      params: '{"operation": "d360_metadata", "dataspace": "default"}'
+      expected: "Metadata includes at least one enabled, mapped support/engagement DMO with retrievable field API names"
+
+  - id: catalog-search-index-exists
+    type: data_object
+    name: A search index object exists
+    description: >
+      Eval #8 authors a search need. The org must have at least one real search-index
+      object (a `*_index__dlm` vector DMO) over knowledge/article content. If none exists,
+      the correct skill behavior is to say so — so this prereq gates ONLY eval #8; its absence
+      is itself the tested condition for the no-index branch.
+    check:
+      method: d360_mcp
+      tool: execute
+      params: '{"operation": "d360_metadata", "dataspace": "default"}'
+      expected: "Metadata includes at least one *_index__dlm search-index object with citable source/content fields"

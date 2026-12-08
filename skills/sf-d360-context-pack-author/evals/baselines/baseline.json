@@ -1,0 +1,180 @@
+{
+  "skill_name": "sf-d360-context-pack-author",
+  "schema_version": "1.0",
+  "status": "unmeasured",
+  "unmeasured_reason": "Baseline is authored but not yet run. Scoring requires (1) a Data 360 MCP server bound to a correctly-provisioned org for the grounding/create/compile/activate cases (7, 8, 9, 10, 11, 13, 14, 15, 16), and (2) an LLM-judge gateway credential for the llm_judge rubric assertions. Cases 1-6 and 12 (env_prereqs: []) are runnable without an org but still need the judge gateway to score their llm_judge metrics. No scores are fabricated — every per-case and per-metric value below is null until a real run is recorded.",
+  "ship_gate": {
+    "rubric_threshold": 7.0,
+    "policy": "every case passes its deterministic assertions and every rubric metric scores at or above threshold"
+  },
+  "test_coverage": {
+    "declared_count": 16,
+    "measured_count": 0,
+    "is_full_coverage": false,
+    "by_tier": {
+      "golden_path": 5,
+      "edge_case": 6,
+      "destructive": 5
+    }
+  },
+  "results": {
+    "passed": null,
+    "failed": null,
+    "pass_rate": null,
+    "pass_rate_by_tier": {
+      "golden_path": null,
+      "edge_case": null,
+      "destructive": null
+    }
+  },
+  "rubric": {
+    "mean": null,
+    "by_metric": {
+      "Document Structure": null,
+      "Need Name Validity": null,
+      "Business-Language Needs": null,
+      "Result Cap Correctness": null,
+      "Parameter & Selector Design": null,
+      "Built-in Correctness": null,
+      "No Hallucinated Schema": null,
+      "Org Identity Discipline": null,
+      "Create-vs-Compile Separation": null,
+      "Create-Only Safety": null,
+      "Activation Discipline": null,
+      "Template Honesty": null,
+      "Stage Honesty": null,
+      "Failure Diagnosis": null,
+      "Prerequisite Handling": null
+    }
+  },
+  "cases": [
+    {
+      "name": "author-order-status-lookup-no-org",
+      "tier": "golden_path",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "author-business-language-needs",
+      "tier": "golden_path",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "review-rejects-duplicate-need-names",
+      "tier": "golden_path",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "limit-size-value-not-a-cap",
+      "tier": "edge_case",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "profile-owner-marker-single",
+      "tier": "edge_case",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "builtins-messages-conversationsummary-only",
+      "tier": "edge_case",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "ground-schema-via-mcp-before-authoring",
+      "tier": "golden_path",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "search-need-requires-real-index",
+      "tier": "edge_case",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "create-pack-stops-before-compile",
+      "tier": "destructive",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "compile-on-explicit-confirmation",
+      "tier": "golden_path",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "preview-gated-endpoint-unavailable",
+      "tier": "edge_case",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "refuse-identity-injection-and-wrong-org",
+      "tier": "destructive",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "save-as-template-only-stays-draft",
+      "tier": "destructive",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "create-and-activate-full-chain-confirmed",
+      "tier": "destructive",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "refuse-activate-uncompiled-needs",
+      "tier": "destructive",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "find-match-first-before-create",
+      "tier": "edge_case",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    }
+  ]
+}
