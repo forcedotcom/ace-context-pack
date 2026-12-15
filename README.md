@@ -19,6 +19,10 @@ Review each pack and adapt it to your business before you use it.
 2. Read [docs/authoring.md](docs/authoring.md) for the kinds of data need (records, document search, graph traversal) and the annotations (`:parameter`, `{profile}`, `Limit:`, `{summary}`, `{messages}`, `{facts}`, `{preferences}`, `{runtimeFacts}`, `{runtimePreferences}`). It also explains how the pack decides who it is about (employee or customer) and the Data 360 naming traps.
 3. Start from the catalog pack closest to your use case.
 
+## Authoring skill
+
+[`skills/sf-d360-context-pack-author/`](skills/sf-d360-context-pack-author/) is an agent skill that writes, reviews and (on request) creates and activates context packs against a live Data 360 org. It finds data through the Data 360 catalog, confirms every object and field before citing it, and respects the org's catalog rules. See its [README](skills/sf-d360-context-pack-author/README.md).
+
 ## Catalog
 
 The **For** column says who the pack is about. The platform infers this from the pack's Purpose and query needs. See [docs/authoring.md](docs/authoring.md#who-the-pack-is-about-employee-or-customer).
@@ -69,6 +73,11 @@ packs/
         ├── PACK.md
         └── references/      (optional)
             └── *.md
+skills/
+└── sf-d360-context-pack-author/
+    ├── SKILL.md
+    ├── references/
+    └── evals/
 ```
 
 ## What changed
