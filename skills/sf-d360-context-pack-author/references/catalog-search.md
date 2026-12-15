@@ -162,7 +162,7 @@ When the rules are unavailable, do not stop and do not retry in a loop. Record "
 
 ## Do not use catalog search for
 
-- **The Profile DMO.** Pick it from the profile-data-model-object list op, which returns the real Individual / User / Unified Individual options for the dataspace (see [live-schema-discovery.md](live-schema-discovery.md)). A ranked search can miss or misrank them.
+- **The Profile DMO.** When the org's create API supports one (see [Profile DMO](../SKILL.md#profile-dmo)), pick it from the profile-data-model-object list op, which returns the real Individual / User / Unified Individual options for the dataspace (see [live-schema-discovery.md](live-schema-discovery.md)). A ranked search can miss or misrank them.
 - **Concluding that data is absent.** Search is ranked and truncated, and recent changes can be missing: the first step reads the stored catalog table, so an object added to or moved into a dataspace very recently may not appear yet.
 - **Row data.** Catalog search returns metadata only.
 

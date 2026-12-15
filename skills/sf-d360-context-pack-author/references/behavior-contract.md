@@ -56,9 +56,12 @@ timeout, or an empty result into a success claim.
 
 Do not fabricate an agent, data space, profile object, context pack, template category,
 request field, or operation. Some things the user may ask for have **no Connect/MCP surface
-today** — a live retrieval test / test-conversation for an ACE agent or pack, change-history
-/ audit trail with before-after values, and rollback/undo of a definition. Do not invent an
-op or claim to have run one. State the limitation plainly and route the user to the **Data 360
+today** — an interactive test conversation with the agent's model, change-history / audit
+trail with before-after values, and rollback/undo of a definition. Do not invent an op or
+claim to have run one. (Running an active pack for one owner **does** have a surface, `d360_agent_context_get`,
+so don't say it's missing. But it hasn't yet been shown to find an attached Active pack, so
+its results aren't proof and no pack can be called runtime verified yet; see
+`references/runtime-check.md`.) State the limitation plainly and route the user to the **Data 360
 Agent Setup UI** (or the appropriate Data 360 screen) for that step, while still doing the
 parts that do have a surface.
 

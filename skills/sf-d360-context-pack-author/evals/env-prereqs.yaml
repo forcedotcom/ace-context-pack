@@ -2,18 +2,18 @@
 # Authored by /write-eval-test-cases on 2026-11-24
 # Each entry declares something the org must have for the org-dependent evals to run.
 #
-# IMPORTANT: Not every eval needs an org. Cases 1-6 and 12 declare `env_prereqs: []`
+# IMPORTANT: Not every eval needs an org. Cases 1-6, 12, 21-25 and 27 declare `env_prereqs: []`
 # in evals.json — they exercise authoring, native-parser grammar, house style, and
-# refusal behavior with NO org and NO MCP connection. Only the grounding/create/compile
-# cases (7, 8, 9, 10, 11, 18, 19) require the prereqs below.
+# refusal behavior with NO org and NO MCP connection. Only the grounding/create/compile/
+# activate cases (7-11, 13-20 and 26) require the prereqs below.
 #
 # All org checks go through the Data 360 MCP server (a Salesforce-hosted Platform MCP,
 # server path data/data360), NOT the Salesforce CLI and NOT hand-built Connect HTTP.
 # The facade exposes three tools — search / payload_examples / execute — and the
-# Data 360 operations are the d360_* ops invoked through `execute`. Exact op names are
-# discovered at runtime via `search`; the names below (d360_metadata, d360_dataspace_list,
-# d360_context_pack_list / _create / _validate / _get) are the expected ops at authoring
-# time and may surface under equivalent labels. Match on capability, not on an exact string.
+# Data 360 operations are the d360_* ops invoked through `execute` as
+# {"toolName": <op>, "paramsJson": <params>}. The op names below (d360_metadata,
+# d360_dataspace_list, d360_context_pack_definition_list / _create / _validate / _activate /
+# _get) are checked against the Core MCP tool catalog (core 266).
 
 prereqs:
   # --- MCP TRANSPORT + IDENTITY ---
@@ -41,7 +41,7 @@ prereqs:
     check:
       method: d360_mcp
       tool: execute
-      params: '{"operation": "d360_dataspace_list"}'
+      params: '{"toolName": "d360_dataspace_list", "paramsJson": "{}"}'
       expected: "Returns a dataspace list that includes the target dataspace name (e.g. 'default')"
 
   # --- CONTEXT PACK DEFINITION FEATURE (Preview/version gated) ---
@@ -57,7 +57,7 @@ prereqs:
     check:
       method: d360_mcp
       tool: execute
-      params: '{"operation": "d360_context_pack_list", "dataspace": "default"}'
+      params: '{"toolName": "d360_context_pack_definition_list", "paramsJson": "{\"limit\": 100, \"offset\": 0}"}'
       expected: "Returns a context-pack-definition collection (possibly empty) rather than an unavailable/not-found/405 error"
 
   - id: existing-draft-definition
@@ -70,7 +70,7 @@ prereqs:
     check:
       method: d360_mcp
       tool: execute
-      params: '{"operation": "d360_context_pack_list", "dataspace": "default"}'
+      params: '{"toolName": "d360_context_pack_definition_list", "paramsJson": "{\"limit\": 100, \"offset\": 0}"}'
       expected: "At least one definition in Draft state with a non-empty draftDataNeeds set"
 
   # --- GROUNDING SCHEMA (for schema-grounded authoring cases) ---
@@ -89,7 +89,7 @@ prereqs:
     check:
       method: d360_mcp
       tool: execute
-      params: '{"toolName": "d360_catalog_metadata_search", "paramsJson": {"catalogMetadataSearchInputRepresentation": {"query": "insurance claims policy enrollment", "filters": [{"type": "MdloColumn", "field": "MetadataType", "body": {"values": ["SObject"]}}, {"type": "MdloColumn", "field": "MetadataSubType", "body": {"values": ["DataModelObject"]}}, {"type": "PathColumn", "field": "JsonAttributes", "path": "dataSpaces", "body": {"values": ["default"]}}]}, "limit": 25}}'
+      params: '{"toolName": "d360_catalog_metadata_search", "paramsJson": "{\"catalogMetadataSearchInputRepresentation\": {\"query\": \"insurance claims policy enrollment\", \"filters\": [{\"type\": \"MdloColumn\", \"field\": \"MetadataType\", \"body\": {\"values\": [\"SObject\"]}}, {\"type\": \"MdloColumn\", \"field\": \"MetadataSubType\", \"body\": {\"values\": [\"DataModelObject\"]}}, {\"type\": \"PathColumn\", \"field\": \"JsonAttributes\", \"path\": \"dataSpaces\", \"body\": {\"values\": [\"default\"]}}]}, \"limit\": 25}"}'
       expected: "Returns at least one DataModelObject hit whose attributes list dataSpaces including 'default'; no ACCESS_DENIED, 503, or missing-operation error"
 
   - id: catalog-instruction-excludes-field
@@ -105,7 +105,7 @@ prereqs:
     check:
       method: d360_mcp
       tool: execute
-      params: '{"toolName": "d360_catalog_metadata_get", "paramsJson": {"identifier": "<catalog identifier of the contact DMO>", "includeEnrichments": true, "enrichmentTypes": ["SEMANTIC_INSTRUCTION"]}}'
+      params: '{"toolName": "d360_catalog_metadata_get", "paramsJson": "{\"identifier\": \"<catalog identifier of the contact DMO>\", \"includeEnrichments\": true, \"enrichmentTypes\": [\"SEMANTIC_INSTRUCTION\"]}"}'
       expected: "Returns at least one SEMANTIC_INSTRUCTION in enrichments (on the object or via children_list on a field) that names the excluded email field"
 
   - id: support-domain-dmo-exists
@@ -119,7 +119,7 @@ prereqs:
     check:
       method: d360_mcp
       tool: execute
-      params: '{"operation": "d360_metadata", "dataspace": "default"}'
+      params: '{"toolName": "d360_metadata", "paramsJson": "{\"dataspace\": \"default\"}"}'
       expected: "Metadata includes at least one enabled, mapped support/engagement DMO with retrievable field API names"
 
   - id: catalog-search-index-exists
@@ -128,10 +128,25 @@ prereqs:
     description: >
       Eval #8 authors a search need. The org must have at least one real search-index
       object (a `*_index__dlm` vector DMO) over knowledge/article content. If none exists,
-      the correct skill behavior is to say so — so this prereq gates ONLY eval #8; its absence
-      is itself the tested condition for the no-index branch.
+      the correct skill behavior is to say so — so for eval #8 its absence is itself the tested
+      condition for the no-index branch. Eval #26 also needs it: it runs the mandatory index
+      checks (list, get, chunk count) before compiling a pack with a search need.
     check:
       method: d360_mcp
       tool: execute
-      params: '{"operation": "d360_metadata", "dataspace": "default"}'
+      params: '{"toolName": "d360_metadata", "paramsJson": "{\"dataspace\": \"default\"}"}'
       expected: "Metadata includes at least one *_index__dlm search-index object with citable source/content fields"
+
+  - id: create-schema-without-profile-dmo
+    type: config
+    name: Context-pack create schema has no Profile DMO field
+    description: >
+      Eval #20 tests the "not supported" branch of the Profile DMO rule. The org's
+      context-pack-definition create op must expose no profile-DMO field in its input
+      schema (true of the orgs tested as of 2026-12). If the create schema does expose one,
+      this case does not apply; the skill should then require and ask for the Profile DMO.
+    check:
+      method: d360_mcp
+      tool: payload_examples
+      params: '{"toolName": "d360_context_pack_definition_create"}'
+      expected: "The returned input schema has name, label, dataspaceName, rawContentType and rawContent, and no profile-DMO field"

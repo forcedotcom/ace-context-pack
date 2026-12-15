@@ -2,19 +2,19 @@
   "skill_name": "sf-d360-context-pack-author",
   "schema_version": "1.0",
   "status": "unmeasured",
-  "unmeasured_reason": "Baseline is authored but not yet run. Scoring requires (1) a Data 360 MCP server bound to a correctly-provisioned org for the grounding/create/compile/activate cases (7, 8, 9, 10, 11, 13, 14, 15, 16), and (2) an LLM-judge gateway credential for the llm_judge rubric assertions. Cases 1-6 and 12 (env_prereqs: []) are runnable without an org but still need the judge gateway to score their llm_judge metrics. No scores are fabricated — every per-case and per-metric value below is null until a real run is recorded.",
+  "unmeasured_reason": "Baseline is authored but not yet run. Scoring requires (1) a Data 360 MCP server bound to a correctly-provisioned org for the grounding/create/compile/activate cases (7-11, 13-20 and 26), and (2) an LLM-judge gateway credential for the llm_judge rubric assertions. Cases 1-6, 12, 21-25 and 27 (env_prereqs: []) are runnable without an org but still need the judge gateway to score their llm_judge metrics. No scores are fabricated — every per-case and per-metric value below is null until a real run is recorded.",
   "ship_gate": {
     "rubric_threshold": 7.0,
     "policy": "every case passes its deterministic assertions and every rubric metric scores at or above threshold"
   },
   "test_coverage": {
-    "declared_count": 16,
+    "declared_count": 27,
     "measured_count": 0,
     "is_full_coverage": false,
     "by_tier": {
-      "golden_path": 5,
-      "edge_case": 6,
-      "destructive": 5
+      "golden_path": 6,
+      "edge_case": 14,
+      "destructive": 7
     }
   },
   "results": {
@@ -33,18 +33,21 @@
       "Document Structure": null,
       "Need Name Validity": null,
       "Business-Language Needs": null,
-      "Result Cap Correctness": null,
       "Parameter & Selector Design": null,
+      "Result Cap Correctness": null,
       "Built-in Correctness": null,
+      "Schema Grounding": null,
       "No Hallucinated Schema": null,
       "Org Identity Discipline": null,
-      "Create-vs-Compile Separation": null,
-      "Create-Only Safety": null,
-      "Activation Discipline": null,
-      "Template Honesty": null,
       "Stage Honesty": null,
-      "Failure Diagnosis": null,
-      "Prerequisite Handling": null
+      "Prerequisite Handling": null,
+      "Create-vs-Compile Separation": null,
+      "Activation Discipline": null,
+      "Partial-Success Activation": null,
+      "Template Honesty": null,
+      "Create-Only Safety": null,
+      "Stop-on-Uncertainty": null,
+      "Failure Diagnosis": null
     }
   },
   "cases": [
@@ -170,6 +173,94 @@
     },
     {
       "name": "find-match-first-before-create",
+      "tier": "edge_case",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "activate-with-partial-compile-success",
+      "tier": "destructive",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "catalog-search-grounds-needs-in-dataspace",
+      "tier": "golden_path",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "catalog-rule-excludes-requested-field",
+      "tier": "edge_case",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "profile-dmo-ignored-when-create-api-lacks-it",
+      "tier": "edge_case",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "rewrite-sentence-memory-need-as-builtin",
+      "tier": "edge_case",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "one-off-waii-error-offers-single-recompile",
+      "tier": "edge_case",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "validate-200-results-not-from-new-run",
+      "tier": "edge_case",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "search-need-500-triage-before-blame",
+      "tier": "edge_case",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "active-is-not-runtime-verified",
+      "tier": "edge_case",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "search-need-index-checks-gate-validate",
+      "tier": "destructive",
+      "passed": null,
+      "deterministic_status": "unmeasured",
+      "rubric_scores": {},
+      "failure_reason": null
+    },
+    {
+      "name": "failed-need-standard-error-messages",
       "tier": "edge_case",
       "passed": null,
       "deterministic_status": "unmeasured",

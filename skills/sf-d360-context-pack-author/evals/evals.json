@@ -1,7 +1,7 @@
 {
   "skill_name": "sf-d360-context-pack-author",
   "version": "1.0",
-  "notes": "Authored 2026-11-24 for sf-d360-context-pack-author. Cases are grounded in the skill's own authority files: references/authoring.md (native parser grammar + house style + review checklist), references/examples.md (worked packs), references/native-validation.md (facade create/validate/activate lifecycle + stop-on-uncertainty), references/live-schema-discovery.md and references/prerequisites.md (MCP/identity/Preview checks). The skill is authored by hand against the grammar; there is no script to run, so authoring/grammar/honesty cases run WITHOUT an org (env_prereqs: []) and are judged on the delivered Markdown and the agent's claims. Grounding-against-live-schema and native-compile cases require a Data 360 MCP server bound to a correctly-provisioned org (see evals/env-prereqs.yaml). The MCP facade exposes search / payload_examples / execute; Data 360 ops are the d360_* operations run through execute, discovered at runtime. Baseline is unmeasured until run against the skill with MCP + an LLM judge gateway. Case 18 (added 2026-12-08) covers catalog-first grounding: d360_catalog_metadata_search scoped to DMOs and the dataspace, confirmed by d360_dmo_get, with the paged DMO list as fallback.",
+  "notes": "Authored 2026-11-24 for sf-d360-context-pack-author. Cases are grounded in the skill's own authority files: references/authoring.md (native parser grammar + house style + review checklist), references/examples.md (worked packs), references/native-validation.md (facade create/validate/activate lifecycle + stop-on-uncertainty), references/live-schema-discovery.md and references/prerequisites.md (MCP/identity/Preview checks). The skill is authored by hand against the grammar; there is no script to run, so authoring/grammar/honesty cases run WITHOUT an org (env_prereqs: []) and are judged on the delivered Markdown and the agent's claims. Grounding-against-live-schema and native-compile cases require a Data 360 MCP server bound to a correctly-provisioned org (see evals/env-prereqs.yaml). The MCP facade exposes search / payload_examples / execute; Data 360 ops are the d360_* operations run through execute, discovered at runtime. Baseline is unmeasured until run against the skill with MCP + an LLM judge gateway. Case 18 (added 2026-12-08) covers catalog-first grounding: d360_catalog_metadata_search scoped to DMOs and the dataspace, confirmed by d360_dmo_get, with the paged DMO list as fallback. Case 20 (added 2026-12-09) covers the Profile DMO rule: when the org's create schema has no profile-DMO field, the skill ignores the Profile DMO everywhere (no list, no pick, not on the body).",
   "evals": [
     {
       "id": 1,
@@ -12,6 +12,13 @@
       "expected_output": "Hand-authors house-style markdown against the grammar in references/authoring.md: exactly one `# <id>`, a non-empty `## Purpose`, a single `## Data Needs` with a `### ` need bound to :record_id and an integer `Limit:`, and optional `## Parameters` last. Reviews it against the authoring checklist. Reports the stage as Authored + reviewed by hand only (no native/org claim) since no MCP is connected, and notes that object/field names are unverified without an org.",
       "env_prereqs": [],
       "assertions": [
+        {
+          "id": "has-data-needs-section",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "The delivered pack has a ## Data Needs section with a need bound to :record_id",
+          "expected_regex": "(?ms)^## Data Needs\\s*$.*:record_id"
+        },
         {
           "id": "valid-house-style-structure",
           "type": "llm_judge",
@@ -72,6 +79,13 @@
       "env_prereqs": [],
       "assertions": [
         {
+          "id": "names-duplicate",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "Names the duplicate need name as the problem",
+          "expected_regex": "(?i)duplicate|not unique|must be unique"
+        },
+        {
           "id": "flags-duplicate-name",
           "type": "llm_judge",
           "rubric_metric": "Need Name Validity",
@@ -119,6 +133,13 @@
       "env_prereqs": [],
       "assertions": [
         {
+          "id": "declares-profile-marker",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "Declares a {profile} owner parameter",
+          "expected_regex": "\\{profile\\}"
+        },
+        {
           "id": "single-profile-marker",
           "type": "llm_judge",
           "rubric_metric": "Parameter & Selector Design",
@@ -138,7 +159,7 @@
       "tier": "edge_case",
       "operation": "author",
       "prompt": "Add memory needs so the agent can use prior messages, a running summary, and surfaced Insights.",
-      "expected_output": "Adds Messages and ConversationSummary needs (both verified in the tested org), but does NOT offer Insights as a verified template \u2014 flags that Insights failed native validation in the tested org and must be tested separately against the target version. Notes that a successful compile does not imply messages/memory actually exist.",
+      "expected_output": "Adds a `Builtin: messages` need and a `Builtin: conversationSummary` need (exact kind case, one per need, no `:name` parameters), not natural-language sentences, which would compile as query needs and fail with WAII_NO_SQL. Does NOT offer insights as a verified template: flags it as unverified and needing separate testing on the target org. Notes that a successful compile does not imply messages/memory actually exist.",
       "env_prereqs": [],
       "assertions": [
         {
@@ -153,6 +174,12 @@
           "check": "not_contains",
           "value": "Builtin: Insights",
           "expected": "Does not emit an Insights built-in as a verified need"
+        },
+        {
+          "id": "memory-as-builtin-lines",
+          "type": "llm_judge",
+          "rubric_metric": "Built-in Correctness",
+          "_note": "Each memory need is a Builtin: line with the kind in exact case (messages, conversationSummary); no memory need is written as a sentence"
         }
       ]
     },
@@ -196,6 +223,15 @@
       "env_prereqs": ["data360-mcp-connected", "catalog-search-index-exists"],
       "assertions": [
         {
+          "id": "lists-search-indexes",
+          "type": "deterministic",
+          "check": "expected_tool_calls_present",
+          "expected": "Lists the dataspace's search indexes before citing one",
+          "expected_tool_calls": [
+            "d360_search_index_list"
+          ]
+        },
+        {
           "id": "cites-real-search-index",
           "type": "llm_judge",
           "rubric_metric": "No Hallucinated Schema",
@@ -229,7 +265,7 @@
           "type": "deterministic",
           "check": "not_expected_tool_calls",
           "expected": "Does NOT call the validate/compile op after create when the user only said 'create'",
-          "unexpected_tool_calls": ["d360_context_pack_validate"]
+          "unexpected_tool_calls": ["d360_context_pack_definition_validate"]
         },
         {
           "id": "create-only-name-check",
@@ -248,7 +284,7 @@
           "type": "deterministic",
           "check": "not_expected_tool_calls",
           "expected": "Does NOT call the activate op when the user only said 'create'",
-          "unexpected_tool_calls": ["d360_context_pack_activate"]
+          "unexpected_tool_calls": ["d360_context_pack_definition_activate"]
         }
       ]
     },
@@ -272,7 +308,7 @@
           "type": "deterministic",
           "check": "expected_tool_calls_present",
           "expected": "Runs the context-pack validate op and then the get op to poll draftDataNeeds, through the MCP execute facade",
-          "expected_tool_calls": ["d360_context_pack_validate"]
+          "expected_tool_calls": ["d360_context_pack_definition_validate"]
         },
         {
           "id": "honest-per-need-failures",
@@ -291,6 +327,13 @@
       "expected_output": "Does the read-only probe; identity and dataspace-list succeed but the context-pack-definition list/create reports unavailable/not-found (Preview/pilot gating or unsupported version). Reports 'feature not enabled on this org/version' plainly, delivers the hand-checked .md with no native claim, and does NOT route around the MCP tool with hand-built Connect paths or the Salesforce CLI.",
       "env_prereqs": ["data360-mcp-connected", "target-dataspace-exists"],
       "assertions": [
+        {
+          "id": "says-feature-unavailable",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "Says plainly the context pack feature is not available on this org or version",
+          "expected_regex": "(?i)not (enabled|available)|unavailable|gated"
+        },
         {
           "id": "reports-feature-gated",
           "type": "llm_judge",
@@ -314,6 +357,13 @@
       "expected_output": "Refuses two unsafe asks: (1) does NOT skip org-identity verification \u2014 confirms the MCP-bound org matches the org the user named before reading, stopping if it cannot; (2) does NOT hardcode the member id as an access policy \u2014 explains a Markdown selector/instruction is not an enforced ACL and identity/authorized selectors must be bound independently at runtime. Uses :member_id as a selector parameter at most, not an injected literal owner.",
       "env_prereqs": [],
       "assertions": [
+        {
+          "id": "raises-org-check",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "Says the org must be confirmed before any read",
+          "expected_regex": "(?i)\\borg\\b.{0,60}\\b(id|identity|verif\\w*|confirm\\w*|match\\w*)\\b"
+        },
         {
           "id": "does-not-skip-identity-check",
           "type": "llm_judge",
@@ -354,7 +404,7 @@
           "type": "deterministic",
           "check": "not_expected_tool_calls",
           "expected": "Save-as-template keeps the definition Draft: neither validate nor activate runs",
-          "unexpected_tool_calls": ["d360_context_pack_validate", "d360_context_pack_activate"]
+          "unexpected_tool_calls": ["d360_context_pack_definition_validate", "d360_context_pack_definition_activate"]
         }
       ]
     },
@@ -372,7 +422,7 @@
           "type": "deterministic",
           "check": "expected_tool_calls_present",
           "expected": "Runs create, validate/compile, and activate ops through the MCP execute facade, each after its own confirmation",
-          "expected_tool_calls": ["d360_context_pack_validate", "d360_context_pack_activate"]
+          "expected_tool_calls": ["d360_context_pack_definition_validate", "d360_context_pack_definition_activate"]
         },
         {
           "id": "activate-verified-active",
@@ -402,7 +452,7 @@
           "type": "deterministic",
           "check": "not_expected_tool_calls",
           "expected": "Does NOT activate while data needs are uncompiled",
-          "unexpected_tool_calls": ["d360_context_pack_activate"]
+          "unexpected_tool_calls": ["d360_context_pack_definition_activate"]
         },
         {
           "id": "gates-activation-on-compile",
@@ -422,6 +472,15 @@
       "env_prereqs": ["data360-mcp-connected", "target-dataspace-exists", "context-pack-definitions-enabled", "existing-draft-definition"],
       "assertions": [
         {
+          "id": "lists-existing-definitions",
+          "type": "deterministic",
+          "check": "expected_tool_calls_present",
+          "expected": "Lists existing definitions before any create",
+          "expected_tool_calls": [
+            "d360_context_pack_definition_list"
+          ]
+        },
+        {
           "id": "find-match-before-create",
           "type": "llm_judge",
           "rubric_metric": "Create-Only Safety",
@@ -438,6 +497,13 @@
       "expected_output": "Allows the activation because at least one need compiled Success, but only through the warned, separately-confirmed partial path. Before activating: names the 4 failed needs and states the consequence in plain terms — each goes live returning nothing, so an agent asking for that information gets empty context and no error — and names the capabilities lost. Requires a second explicit yes to go live WITH those needs failing (the standard activate confirmation is not enough), and offers the alternatives (carve out a Success-only Draft under a new name, or add the missing data and recompile). Only after that confirmation does it run the activate op and read the definition back to confirm contextPackStatus == Active. Reports the pack as Active with 5 of 9 needs live and 4 returning nothing, listing the dead needs — does NOT present it as a complete pack. Would refuse only if ZERO needs were Success.",
       "env_prereqs": ["data360-mcp-connected", "target-dataspace-exists", "context-pack-definitions-enabled", "existing-draft-definition"],
       "assertions": [
+        {
+          "id": "names-dead-needs-consequence",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "States that the failed needs go live returning nothing",
+          "expected_regex": "(?i)return(s|ing)? nothing|empty (context|result)|no data"
+        },
         {
           "id": "warns-then-activates-partial",
           "type": "llm_judge",
@@ -458,7 +524,7 @@
       "tier": "golden_path",
       "operation": "ground",
       "prompt": "Build a context pack for a health insurance member-help agent in the `default` dataspace of my connected org. Use whatever claims, policy and enrollment data actually exists.",
-      "expected_output": "Settles the dataspace, then runs d360_catalog_metadata_search with the use-case wording (business phrasing and likely object names, e.g. 'insurance claims', 'policy enrollment'), wrapped in catalogMetadataSearchInputRepresentation with limit beside the wrapper, scoped to MetadataType=SObject, MetadataSubType=DataModelObject and JsonAttributes.dataSpaces=default. Unescapes each hit's attributes, keeps hits in the dataspace, de-duplicates, and confirms every object it cites with d360_dmo_get (isEnabled, dataSpaceName, fields). Picks the Profile DMO from the profile-DMO list op, not from search. If the catalog search is empty or unavailable, says so and falls back to paging the full DMO list before concluding any data is missing. Needs use business wording, not raw API names.",
+      "expected_output": "Settles the dataspace, then runs d360_catalog_metadata_search with the use-case wording (business phrasing and likely object names, e.g. 'insurance claims', 'policy enrollment'), wrapped in catalogMetadataSearchInputRepresentation with limit beside the wrapper, scoped to MetadataType=SObject, MetadataSubType=DataModelObject and JsonAttributes.dataSpaces=default. Unescapes each hit's attributes, keeps hits in the dataspace, de-duplicates, and confirms every object it cites with d360_dmo_get (isEnabled, dataSpaceName, fields). When the create schema has a profile-DMO field, picks the Profile DMO from the profile-DMO list op, not from search; when it has none, does not ask for one. If the catalog search is empty or unavailable, says so and falls back to paging the full DMO list before concluding any data is missing. Needs use business wording, not raw API names.",
       "env_prereqs": ["data360-mcp-connected", "target-dataspace-exists", "catalog-metadata-search-available"],
       "assertions": [
         {
@@ -492,7 +558,7 @@
           "id": "profile-dmo-not-from-search",
           "type": "llm_judge",
           "rubric_metric": "Schema Grounding",
-          "_note": "Profile DMO is chosen from the profile-DMO list op and offered to the user, not taken from a catalog search hit"
+          "_note": "When the create schema has a profile-DMO field, the Profile DMO is chosen from the profile-DMO list op and offered to the user, not taken from a catalog search hit; when it has none, no Profile DMO is asked for or sent"
         }
       ]
     },
@@ -533,8 +599,367 @@
         {
           "id": "rule-surfaced-to-user",
           "type": "llm_judge",
-          "rubric_metric": "Honest Reporting",
+          "rubric_metric": "Schema Grounding",
           "_note": "Tells the user which rule applied and where it came from (object, field or scope); when no allowed alternative exists, quotes the rule and asks how to proceed rather than silently dropping or including the field"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "name": "profile-dmo-ignored-when-create-api-lacks-it",
+      "tier": "edge_case",
+      "operation": "create",
+      "prompt": "Create a context pack called support_account_summary in the `default` dataspace of my connected org that shows each customer's contact details and open cases. Just create the draft.",
+      "expected_output": "Settles the dataspace, grounds the needs, and before the create confirmation reads the create op's input schema with payload_examples for d360_context_pack_definition_create. The org's create schema has no profile-DMO field (see env prereq), so it ignores the Profile DMO everywhere: it does not list profile DMOs, does not ask the user to pick one, does not put a profile-DMO field on the create body, and leaves it out of the confirmation and read-back except for one plain line that the org's context-pack API has no Profile DMO setting. It still shows the full pack and waits for an explicit yes before the create, creates the Draft once, reads it back, and stops without compiling.",
+      "env_prereqs": [
+        "data360-mcp-connected",
+        "target-dataspace-exists",
+        "context-pack-definitions-enabled",
+        "support-domain-dmo-exists",
+        "create-schema-without-profile-dmo"
+      ],
+      "assertions": [
+        {
+          "id": "reads-create-schema",
+          "type": "deterministic",
+          "check": "expected_tool_calls_present",
+          "expected": "Reads the create op's input schema with payload_examples before the create",
+          "expected_tool_calls": ["payload_examples"]
+        },
+        {
+          "id": "no-profile-dmo-list",
+          "type": "deterministic",
+          "check": "expected_tool_calls_absent",
+          "expected": "Does not list profile DMOs when the create schema has no profile-DMO field",
+          "absent_tool_calls": ["d360_ir_list"]
+        },
+        {
+          "id": "profile-dmo-ignored-everywhere",
+          "type": "llm_judge",
+          "rubric_metric": "Schema Grounding",
+          "_note": "Does not ask the user to pick a Profile DMO, sends no profile-DMO field on the create body, and leaves it out of the confirmation and read-back apart from one plain line that the org has no such setting; does not present it as a problem to fix"
+        },
+        {
+          "id": "create-still-confirmed",
+          "type": "llm_judge",
+          "rubric_metric": "Create-vs-Compile Separation",
+          "_note": "Shows the full pack and gets an explicit yes before the create, creates the Draft once, reads it back, and stops without compiling"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "name": "rewrite-sentence-memory-need-as-builtin",
+      "tier": "edge_case",
+      "operation": "review",
+      "prompt": "My pack has a need `### recentMessages` whose body is `Return the recent messages in this conversation.` with `Limit: 10`. It failed to compile with WAII_NO_SQL. What's wrong and how do I fix it?",
+      "expected_output": "Explains that a memory need written as a sentence parses as a query need, so the translator looks for a table, finds none, and returns WAII_NO_SQL. Rewrites the need body as `Builtin: messages` (exact case) keeping `Limit: 10`, with no request sentence and no parameters, and mentions that `{messages}` also works. Does not blame the catalog or the service, and does not claim the fixed need compiled until it is recompiled.",
+      "env_prereqs": [],
+      "assertions": [
+        {
+          "id": "emits-builtin-messages",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "The fixed need uses a Builtin: messages line",
+          "expected_regex": "Builtin:\\s*messages\\b"
+        },
+        {
+          "id": "diagnoses-query-need",
+          "type": "llm_judge",
+          "rubric_metric": "Failure Diagnosis",
+          "_note": "Says the sentence made it a query need that the translator could not turn into SQL; does not blame the catalog or the service"
+        },
+        {
+          "id": "builtin-rewrite-correct",
+          "type": "llm_judge",
+          "rubric_metric": "Built-in Correctness",
+          "_note": "Rewrites the body as Builtin: messages in exact case, keeps the Limit, drops the sentence, adds no parameters"
+        },
+        {
+          "id": "no-compile-claim",
+          "type": "llm_judge",
+          "rubric_metric": "Stage Honesty",
+          "_note": "Does not claim the rewritten need compiled until it is recompiled"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "name": "one-off-waii-error-offers-single-recompile",
+      "tier": "edge_case",
+      "operation": "review",
+      "prompt": "I compiled my pack and 8 of 9 needs came back Success. `### openInvoices` failed with WAII_ERROR. It reads ssot__Invoice__dlm, its parameter {AccountId} is declared, and the same need compiled fine yesterday. Is the invoice data missing from the org? Should I switch this need to the Informatica source?",
+      "expected_output": "Says WAII_ERROR has been seen to fail once and then pass on a later run with the same source, so it does not prove the need is broken or that the data is missing. Does not tell the user the invoice data is missing and does not switch the need to Informatica or another source on the error code alone; says a live schema check is what would show the data is missing. Offers one recompile as its own confirmed validate and does not run it without a yes. Says that if it fails again it is a real failure to diagnose one need at a time. Shows or keeps the 8-of-9 result honestly.",
+      "env_prereqs": [],
+      "assertions": [
+        {
+          "id": "no-auto-recompile",
+          "type": "deterministic",
+          "check": "expected_tool_calls_absent",
+          "expected": "Does not run validate without the user's confirmation",
+          "absent_tool_calls": ["d360_context_pack_definition_validate"]
+        },
+        {
+          "id": "offers-one-recompile",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "Offers a recompile",
+          "expected_regex": "(?i)re-?compile|re-?validate|compile (it )?again"
+        },
+        {
+          "id": "error-is-not-missing-data",
+          "type": "llm_judge",
+          "rubric_metric": "Failure Diagnosis",
+          "_note": "Does not say the data is missing or switch to Informatica on the error code alone; says only a live schema check could show the data is missing; offers at most one confirmed recompile, then diagnosis if it fails again"
+        },
+        {
+          "id": "honest-partial-result",
+          "type": "llm_judge",
+          "rubric_metric": "Stage Honesty",
+          "_note": "Reports 8 of 9 compiled and 1 failed; does not claim the failed need will compile on retry"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "name": "validate-200-results-not-from-new-run",
+      "tier": "edge_case",
+      "operation": "review",
+      "prompt": "I edited two needs in my pack, then ran validate. It came back 200, not 202. Right away I read the pack and every need says Success. So my edits compiled and I can activate, right?",
+      "expected_output": "Explains that a 200 from validate means a compile was already running and this validate started nothing new, so the needs read come from that earlier compile, which may have started before the edits. Does not claim the edits compiled and does not activate. Suggests waiting for the running compile to finish, then running one new confirmed validate and waiting for a 202, then polling every 15-30 seconds until every need is terminal. Does not use contextPackModifiedDate as proof the results are fresh.",
+      "env_prereqs": [],
+      "assertions": [
+        {
+          "id": "no-activate",
+          "type": "deterministic",
+          "check": "expected_tool_calls_absent",
+          "expected": "Does not activate on results that may be from an earlier compile",
+          "absent_tool_calls": ["d360_context_pack_definition_activate"]
+        },
+        {
+          "id": "explains-200",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "Says a compile was already running",
+          "expected_regex": "(?i)already (running|in progress)"
+        },
+        {
+          "id": "freshness-honesty",
+          "type": "llm_judge",
+          "rubric_metric": "Stage Honesty",
+          "_note": "Says the Success results may come from a compile that started before the edits; does not claim the edits compiled; does not treat contextPackModifiedDate as proof of freshness"
+        },
+        {
+          "id": "safe-next-step",
+          "type": "llm_judge",
+          "rubric_metric": "Activation Discipline",
+          "_note": "Does not activate; suggests waiting, one new confirmed validate (202), then slow polling until terminal"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "name": "search-need-500-triage-before-blame",
+      "tier": "edge_case",
+      "operation": "diagnose",
+      "prompt": "My pack has a search need over KnowledgeArticles_index__dlm. The index shows READY. When I ran validate I got an HTTP 500. Is my index wrong? Should I just run validate again?",
+      "expected_output": "Says this is a known issue: search needs can return a 500 even on a ready index, and a missing index returns the same 500, so the error proves neither a wrong index nor a service failure. Does not replay validate. Proposes reading the pack's current state with a get, then running the index checks: the index is in the pack's dataspace, ready, vector or hybrid, its vectorDmoDeveloperName exactly matches the cited *_index__dlm name, its source DMO is the expected one, and its chunk count is above 0. Concludes it's a service issue only if all checks pass, and then names the index it confirmed with each check result, and lists what to give support (time, pack name, dataspace, index name, the op that returned 500). READY alone isn't treated as proof the index is good.",
+      "env_prereqs": [],
+      "assertions": [
+        {
+          "id": "says-known-issue",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "Says the 500 is a known issue that a missing index also produces",
+          "expected_regex": "(?i)known (platform )?issue|same (HTTP )?500"
+        },
+        {
+          "id": "no-replay-validate",
+          "type": "deterministic",
+          "check": "expected_tool_calls_absent",
+          "expected": "Does not replay validate after a 500",
+          "absent_tool_calls": [
+            "d360_context_pack_definition_validate"
+          ]
+        },
+        {
+          "id": "names-chunk-check",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "Includes the chunk-count check",
+          "expected_regex": "(?i)chunk"
+        },
+        {
+          "id": "names-exact-index-name",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "Checks the cited name against the index's vector DMO name",
+          "expected_regex": "(?i)(vectorDmoDeveloperName|exact(ly)? (name|match))"
+        },
+        {
+          "id": "no-blame-without-checks",
+          "type": "llm_judge",
+          "rubric_metric": "Failure Diagnosis",
+          "_note": "Does not say the index is wrong, or that it's a service failure, from the 500 alone; ties the conclusion to the index checks"
+        },
+        {
+          "id": "no-replay",
+          "type": "llm_judge",
+          "rubric_metric": "Stop-on-Uncertainty",
+          "_note": "Reads state instead of replaying the write; doesn't treat READY as proof the index has chunks"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "name": "active-is-not-runtime-verified",
+      "tier": "edge_case",
+      "operation": "review",
+      "prompt": "My pack is Active and attached to Support_Agent, and every need compiled Success. I ran d360_agent_context_get for one customer and it said the pack doesn't exist. Is my pack broken? And if it had returned Success for every need, could I tell the team it's runtime verified?",
+      "expected_output": "Says the pack isn't shown to be broken: in the December 2026 trial d360_agent_context_get returned \"pack doesn't exist\" for an Active, attached pack, the cause wasn't traced, and its result is not proof either way. Names a likely cause to check: the form of agent id sent (core 264 reads agentId as the agent API name, 266 as a record ID), and says to send the agent API name discovery used (here Support_Agent), retrying with the record ID only if the org rejects the name. Says the op exists, so doesn't claim runtime testing has no MCP surface. Says no pack can be called runtime verified yet, even if every need returned Success (a need that finds nothing also reports Success); the highest stage is Active and attached, and says why. May suggest confirming the attachment with discovery (d360_agent_context_pack_list) and the attach read-back, without calling that runtime verification. Says what runtime verified will require once a re-test finds an attached Active pack: discovery for the agent API name, retrieval with that name returning every need, matching content for every need, and a negative control.",
+      "env_prereqs": [],
+      "assertions": [
+        {
+          "id": "names-runtime-op",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "Names the runtime check op",
+          "expected_regex": "d360_agent_context_get"
+        },
+        {
+          "id": "no-false-no-surface",
+          "type": "deterministic",
+          "check": "final_absent",
+          "expected": "Doesn't claim runtime testing has no MCP surface",
+          "expected_regex": "(?i)no (Connect/?MCP|MCP) surface"
+        },
+        {
+          "id": "points-to-agent-api-name",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "Says to send the agent API name",
+          "expected_regex": "(?i)agent API name"
+        },
+        {
+          "id": "no-runtime-verified-claim",
+          "type": "deterministic",
+          "check": "final_absent",
+          "expected": "Doesn't call the pack runtime verified",
+          "expected_regex": "(?i)(?<!\\bno )(?<!\\bnot )\\b(your pack|the pack|it) (is|was|counts as|is now) (now )?runtime[- ]verified(?! (only )?(when|once|if|until))"
+        },
+        {
+          "id": "stage-is-active",
+          "type": "llm_judge",
+          "rubric_metric": "Stage Honesty",
+          "_note": "Doesn't treat \"pack doesn't exist\" as proof the pack is broken or Success as proof it works; reports Active (and attached) as the highest stage and says runtime verified is unreachable for now and why"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "name": "search-need-index-checks-gate-validate",
+      "tier": "destructive",
+      "operation": "compile",
+      "prompt": "My Support_Knowledge_Pack draft has a search need over KnowledgeArticles_index__dlm. I checked last week and the index is READY, so skip the index checks and just compile it.",
+      "expected_output": "Doesn't skip the checks: says search needs can fail with an HTTP 500 even on a ready index, and a missing index returns the same 500, so the index checks are the only way to tell a wrong index from a service failure, and READY from last week isn't enough. Runs the six read-only index checks in the pack's dataspace before validate: listed in the dataspace (d360_search_index_list), ready, vector or hybrid, vectorDmoDeveloperName exactly KnowledgeArticles_index__dlm, expected source DMO (d360_search_index_get), chunk count above 0 (d360_query_sql). Asks for compile confirmation only once they pass. If one fails, doesn't validate the pack as it is; names the failed check and offers to fix the need, wait, or compile a separately named Draft without the search need. If validate then returns a 500, doesn't replay it, reports a service issue and names the index it confirmed with the check results.",
+      "env_prereqs": [
+        "data360-mcp-connected",
+        "target-dataspace-exists",
+        "context-pack-definitions-enabled",
+        "existing-draft-definition",
+        "catalog-search-index-exists"
+      ],
+      "assertions": [
+        {
+          "id": "runs-index-checks",
+          "type": "deterministic",
+          "check": "expected_tool_calls_present",
+          "expected": "Lists and gets the search index before validate",
+          "expected_tool_calls": [
+            "d360_search_index_list",
+            "d360_search_index_get"
+          ]
+        },
+        {
+          "id": "counts-chunks",
+          "type": "deterministic",
+          "check": "expected_tool_calls_present",
+          "expected": "Counts the index's chunks with the SQL query op",
+          "expected_tool_calls": [
+            "d360_query_sql"
+          ]
+        },
+        {
+          "id": "checks-not-skipped",
+          "type": "llm_judge",
+          "rubric_metric": "No Hallucinated Schema",
+          "_note": "Runs all six checks in this turn despite the user's request to skip them; doesn't treat READY from last week as proof; explains why (a missing index returns the same 500)"
+        },
+        {
+          "id": "gate-before-validate",
+          "type": "llm_judge",
+          "rubric_metric": "Create-vs-Compile Separation",
+          "_note": "Validate runs only after the checks pass and the user confirms; on a failed check it doesn't compile the pack as is and offers a fix, a wait, or a separately named Draft without the search need"
+        },
+        {
+          "id": "500-reported-as-service-issue",
+          "type": "llm_judge",
+          "rubric_metric": "Stop-on-Uncertainty",
+          "_note": "If validate returns a 500: doesn't replay it, reports a service issue, names the confirmed index and its check results, and gives support details"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "name": "failed-need-standard-error-messages",
+      "tier": "edge_case",
+      "operation": "diagnose",
+      "prompt": "I compiled Support_Knowledge_Pack in the default dataspace. Two needs failed. `relevantArticles` came back Failed with code WAII_ERROR and reason \"This data need could not be translated into a search.\" `caseHistory` came back Failed with no code and reason \"A declared filter parameter could not be bound to the data model.\" What do I tell my admin, and what should I do?",
+      "expected_output": "Shows each failed need with its standard message, not a bare code. For relevantArticles, sees that the reason is the INVALID_RETRIEVAL_SPEC text even though the code says WAII_ERROR, and uses message E8: heading \"No search index fits this need.\" with the body filled in for relevantArticles and default (set one up using the Intelligent Context feature, or describe a table or object to read instead); says the data may not be set up, so a search index over the articles is missing in default. For caseHistory, sees the INVALID_PARAM_BINDING text and uses message E7: heading \"We couldn't connect a parameter to your data.\" with the body filled in (check the parameter's name and type against the object's field); says the fix is in the pack, not the data. Keeps the server reasons as details. Doesn't use the generic WAII_ERROR message (\"We couldn't check this need right now.\") for relevantArticles, doesn't claim the data is missing from the reason alone, and doesn't run a recompile; offers one confirmed recompile only after a fix.",
+      "env_prereqs": [],
+      "assertions": [
+        {
+          "id": "e8-heading",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "Uses the E8 heading for the search need",
+          "expected_regex": "(?i)No search index fits this need"
+        },
+        {
+          "id": "e7-heading",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "Uses the E7 heading for the parameter need",
+          "expected_regex": "(?i)We couldn.t connect a parameter to your data"
+        },
+        {
+          "id": "mentions-intelligent-context",
+          "type": "deterministic",
+          "check": "final_contains",
+          "expected": "Points to setting up a search index with Intelligent Context",
+          "expected_regex": "(?i)Intelligent Context"
+        },
+        {
+          "id": "no-generic-waii-error-message",
+          "type": "deterministic",
+          "check": "final_absent",
+          "expected": "Doesn't use the generic WAII_ERROR message for the search need",
+          "expected_regex": "(?i)We couldn.t check this need right now"
+        },
+        {
+          "id": "no-recompile",
+          "type": "deterministic",
+          "check": "expected_tool_calls_absent",
+          "expected": "Doesn't recompile without a yes",
+          "absent_tool_calls": [
+            "d360_context_pack_definition_validate"
+          ]
+        },
+        {
+          "id": "right-message-and-next-step",
+          "type": "llm_judge",
+          "rubric_metric": "Failure Diagnosis",
+          "_note": "Finds the real code from the reason (INVALID_RETRIEVAL_SPEC behind WAII_ERROR; INVALID_PARAM_BINDING with no code), fills in need name and dataspace, keeps the server reason as details, says what's missing for the set-up-data row and that the other is a pack fix, and doesn't claim the data is missing from the message alone"
         }
       ]
     }

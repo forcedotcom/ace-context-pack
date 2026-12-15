@@ -28,33 +28,25 @@ Notes:
 - Both selectors are declared under `## Parameters` and both are referenced in the need. A member id plus record id expresses a lookup constraint; it does **not** prove the caller is authorized for that member. Identity and authorized selectors are bound independently at runtime.
 - This narrow pack has no `## Business Definitions` section because there is no business vocabulary worth defining — the section is optional, so omit it rather than pad it. The insurance-help pack below shows `## Business Definitions` in use.
 
-## Insurance-help profile pack (built-ins, brace macros, joins, search, `{profile}`)
+## Insurance-help profile pack (built-in memory, joins, search, `{profile}`)
 
-A larger pack for a benefits help agent: conversation memory via brace macros, several structured needs joined/scoped by the session owner, and a search need over a handbook index. It uses exactly one `{profile}` owner parameter.
+A larger pack for a benefits help agent: conversation memory via `Builtin:` lines, several structured needs joined/scoped by the session owner, and a search need over a handbook index. It uses exactly one `{profile}` owner parameter.
 
 ```markdown
 # InsuranceHelp
 
 ## Purpose
-Give the Insurance Help agent the conversation so far, remembered coverage preferences, spouse enrollment facts, the employee's identity, current health-plan enrollment, coverage-tier costs, spouse and life-event context, and matching policy-handbook guidance needed to explain and initiate adding a spouse after marriage.
+Give the Insurance Help agent the conversation so far, the employee's identity, current health-plan enrollment, coverage-tier costs, spouse and life-event context, and matching policy-handbook guidance needed to explain and initiate adding a spouse after marriage.
 
 ## Data Needs
 
 ### conversationSummary
-{summary}
+Builtin: conversationSummary
 Limit: 3
 
 ### conversationMessages
-{messages}
-Limit: 2
-
-### statedPlanPreferences
-{preferences} Stated plan preferences, how the employee prefers information to be explained.
-Limit: 2
-
-### spouseEnrollmentFacts
-{facts} Spouse enrollment intent, and coverage questions they already confirmed.
-Limit: 5
+Builtin: messages
+Limit: 10
 
 ### HealthInsuranceEmployeeProfile
 Return the employee record for :person_id, including user id, username, first name, last name, full name, email, title, department, company name, and active flag. Include only this employee.
@@ -88,8 +80,8 @@ Limit: 10
 ```
 
 Notes:
-- `{summary}`, `{messages}`, `{preferences}`, `{facts}` are brace macros used by the platform's starter pack. They are **not** a construct of the markdown grammar — each parses as a query need whose request text is that literal string, resolved downstream. Verify they resolve to memory on the target org and API version; the grammar does not guarantee it. See [authoring.md](authoring.md).
+- Memory needs are `Builtin:` lines with the kind in exact case (`conversationSummary`, `messages`). Written as a sentence, a memory need becomes a query need and fails with `WAII_NO_SQL`. The starter pack's `{summary}` / `{messages}` markers also compile to the same built-ins. This pack has no remembered preferences or facts because those compile as `insights`, which this skill has not verified. See [authoring.md](authoring.md).
 - `:person_id` is marked `{profile}` (the session owner) and is the single owner marker in the pack. `:query` is a plain selector used only by the search need.
 - The search need cites a placeholder index (`<VERIFIED_SEARCH_INDEX>_index__dlm`). Replace it with a real `search_index` object you confirmed exists; a guide DMO or a source document is not an index. See [live-schema-discovery.md](live-schema-discovery.md).
 - `## Business Definitions` comes **after** `## Data Needs` and **before** `## Parameters`, and is a plain markdown bullet list — one free-text business sentence per item. Define what your business words mean (what "active enrollment" or "coverage tier" means), **not** which objects/fields back them: no `__dlm`/`__c` names, no `term: definition` or `Object: Field` grammar. It is optional — omit the section when there is nothing worth defining. The backend parser does not currently extract this section (it survives in the stored raw markdown and the Context Pack UI round-trips it), so treat any behavioral effect as unverified on the target org. See [authoring.md](authoring.md).
-- This pack mixes built-ins, brace macros, and structured needs. For native testing, compile it and read back per-need results — a successful compile does not prove any messages, memory, or handbook passages actually exist. See [native-validation.md](native-validation.md).
+- This pack mixes built-ins and structured needs. For native testing, compile it and read back per-need results — a successful compile does not prove any messages, memory, or handbook passages actually exist. See [native-validation.md](native-validation.md).

@@ -16,19 +16,35 @@ Both bind `:owner_id` and both can be grounded to the same objects, but the seco
 
 Even for a simple single-object lookup, write the need as a readable business request rather than a terse `Retrieve records from <object> whose <field> equals :<param>…` sentence. The terse form is acceptable for the narrowest one-object case, but for anything a reader would describe in business terms (multiple sources, a relationship, a time window, a status rule), use the business-language style above. Do not ship raw `__dlm`/`__c` names and `equals`/`joined to … where` as the need prose when a business phrasing conveys the same requirement.
 
-For search, identify a catalog search-index object that actually exists. A guide DMO, source document, or SQL generation failure is not evidence that an index exists. Describe the evidence to return and its cap; verify metadata filters and actual grounding at runtime. Do not fabricate source/citation field names.
+For search, identify a catalog search-index object that actually exists, and run the index checks in [search-needs.md](search-needs.md) before citing it. A guide DMO, source document, or SQL generation failure is not evidence that an index exists. Describe the evidence to return and its cap; verify metadata filters and actual grounding at runtime. Do not fabricate source/citation field names.
 
-For built-ins, write `Messages` and `ConversationSummary` as natural language. Both compiled in live testing. `Insights` wording failed native validation in the tested org; investigate it separately against the target version before offering a memory template. Their runtime availability depends on conversation/owner state. A successful compile does not imply any messages or memory exist.
+For built-in memory, write a `Builtin:` line, never a natural-language sentence:
 
-Brace macros (`{preferences}`, `{facts}`, `{summary}`, `{messages}`, `{memory}`) are what the core platform's default starter Context Pack uses, so they do work in the platform. But they are **not** a construct of the markdown grammar: that parser has no brace handling, so a need body of `{summary}` is stored as a query need whose request text is the literal `{summary}` and is resolved downstream (see "Brace macros are not a parser construct" below). Author them the way the starter pack does — one macro per `### <name>`, with a `Limit:` — if you want that starter-pack behavior, but treat them as request content: the grammar does not define them, and you must verify they resolve to memory on the target org and API version.
+```markdown
+### conversationSummary
+Builtin: conversationSummary
+Limit: 3
+
+### conversationMessages
+Builtin: messages
+Limit: 10
+```
+
+The kind is matched exactly against the platform's built-in kinds, so write it in this case: `conversationSummary`, `messages`. (The `Builtin:` label itself is case-insensitive.) A need with a `Builtin:` line skips SQL translation entirely. A memory need written as a sentence ("Return the recent messages in this conversation") is a query need. The translator finds no table for it, and it fails with `WAII_NO_SQL`. That is what the ACE pack trial saw.
+
+The compiler also accepts the starter pack's brace markers: `{summary}` compiles as `conversationSummary` and `{messages}` as `messages`. Both compiled in the trial. Prefer the `Builtin:` line because it is resolved by the parser, not by a later compile step. Accept the markers when reviewing an existing pack, and do not flag them as errors.
+
+`insights` is also a built-in kind (`Builtin: insights`, or the `{memory}`, `{facts}`, `{preferences}` markers, which all compile as `insights` with the rest of the line as the search filter; `{memory}` with no text fails). This skill has not verified it end to end, so do not offer it as a verified memory template. If the user asks for it, write it, say it is unverified on their org, and test it separately.
+
+Runtime availability depends on conversation and owner state. A successful compile does not mean any messages, summary, or memories exist.
 
 ## Need design
 
 Choose the smallest set of needs that answers the business question. Each need has a unique, API-safe name and a sensible integer `Limit:`. When the request requires the same scope on every record source — for example `:member_id` and `:record_id` for a selected-record pack — enforce that selector on **every** structured need, not just somewhere in the pack. This is not an authorization policy; it is a scoping convention you must check need by need.
 
 - **Structured record lookup:** name the business entity, the selectors as `:name` parameters, the fields to return (in business terms), ordering when the task depends on latest/top results, and a "return nothing when no match" clause. Author range predicates, joins, aggregates and time windows directly as business language — do not reduce them to `equals`/`joined to … where`.
-- **Built-in memory:** `Messages` or `ConversationSummary` only. No business parameters unless another need uses them. Built-ins use the authenticated owner / current conversation.
-- **Search:** cite a real search-index object and a declared `:query` parameter. This expresses relevance search only, not a verified ACL filter.
+- **Built-in memory:** `Builtin: messages` or `Builtin: conversationSummary` only, one per need, never a sentence. No `:name` parameters. Built-ins use the authenticated owner / current conversation.
+- **Search:** cite exactly one real search-index object (the `vectorDmoDeveloperName` from the index get, spelled exactly) and a declared `:query` parameter. This expresses relevance search only, not a verified ACL filter.
 
 Record the verified objects/fields (exact API names, org id, dataspace, when read) as notes **outside** the pack. For native compilation the dataspace must match the dataspace you target through the Data 360 MCP server; refresh stale schema before native tests. For search, separately establish that the object is a real index before citing it.
 
@@ -65,7 +81,7 @@ The rules below are the authority for authoring and review. Two layers apply:
 - A need is a BUILTIN need if its body contains a `Builtin:` line; otherwise it is a QUERY need.
 
 ### Need body lines
-- `Builtin: <kind>` (label case-insensitive): marks a builtin need. `<kind>` is passed through verbatim and validated downstream against the `DataNeedBuiltin` enum — an unknown kind → 400. A builtin need carries no request and no parameters, but may still carry a `Limit:`. This skill writes built-ins as natural language instead (see examples).
+- `Builtin: <kind>` (label case-insensitive): marks a builtin need. `<kind>` is passed through verbatim and validated downstream against the `DataNeedBuiltin` enum — an unknown kind → 400. The kind is case-sensitive: `conversationSummary`, `messages`, `insights`. A builtin need carries no request and no parameters, but may still carry a `Limit:`. This is how this skill writes built-in memory (see above).
 - `Limit: <value>` (label case-insensitive): the result count cap (`maxItems`).
   - **House style: write `Limit: <n>` — a bare integer and nothing else** (`Limit: 20`, not `Limit: up to 20`). Do not add `up to`, `max`, `approximately`, a range, or any other prose around the number.
   - The parser reads the count as the first run of digits, so `Limit: up to 3` *parses* to 3 — but that tolerance is a parser fact, **not** a license to author it that way. Always emit the bare integer.
@@ -95,8 +111,11 @@ The rules below are the authority for authoring and review. Two layers apply:
 - Grammar (for reading existing packs): a single list; each item is `- Object` or `- Object: Field, Field` (comma-separated fields; blank fields skipped).
 - House style: do not write this section. It duplicates your grounding notes and reintroduces raw API names into the pack. Keep grounding in your notes; see the "Do not write a `## Business Concept Scope` section" note above.
 
-### Brace macros are not a parser construct
-- `{preferences}`, `{facts}`, `{summary}`, `{messages}`, `{memory}` are **not** recognized by this markdown parser. A need body containing one (with no `Builtin:` line) parses as a QUERY need whose request text is that literal string. The platform's default starter Context Pack uses them, so they are interpreted by a downstream resolver/translation — or seeded via the developer create path — not by this md→json grammar. Author them the way the starter pack does if you want that behavior, but treat them as request content: verify they resolve on the target org, and do not expect this grammar to define that a macro yields memory.
+### Brace markers are a compiler construct, not a parser construct
+- The markdown parser does not recognize `{summary}`, `{messages}`, `{memory}`, `{facts}`, `{preferences}`, `{RuntimeFacts}`, or `{RuntimePreferences}` (case-insensitive). A need body containing one, with no `Builtin:` line, parses as a QUERY need whose request text includes the marker.
+- The compiler then finds the marker and compiles the need as a built-in instead of translating it to SQL: `{summary}` → `conversationSummary`, `{messages}` → `messages`, the other five → `insights` (the rest of the line becomes the semantic filter).
+- One need may use only one kind of marker. Two different markers fail with `ROUTING_FAILED`. `{memory}` with no other text fails, and `{RuntimeFacts}` / `{RuntimePreferences}` need exactly one `:name`.
+- This skill writes `Builtin:` lines for new packs and accepts `{summary}` / `{messages}` in packs it reviews. The insights markers fall under the same "unverified" rule as `Builtin: insights`.
 
 ## Review checklist
 
@@ -108,10 +127,11 @@ Before delivering, read the pack once against the grammar above and confirm:
 - [ ] If `## Business Definitions` is present, it is a free-text bullet list of business terms/relationships (not `term: definition` or `Object: Field`, no raw `__dlm`/`__c` names).
 - [ ] Every need name is unique and matches `^[A-Za-z][A-Za-z0-9_]{0,127}$`.
 - [ ] Each query need has a non-empty request under 4096 characters and a `Limit:` written as a **bare integer** (`Limit: 20`) — no `up to`/`max`/prose, no decimals, no size-style `32 KB`, no non-numeric `many`.
+- [ ] Every memory need is a `Builtin: messages` or `Builtin: conversationSummary` line (exact case), or a reviewed pack's `{messages}` / `{summary}` marker — never a sentence asking for messages, a summary, or memory.
 - [ ] Every `:name` used in a need is declared under `## Parameters`; every declared parameter is used.
-- [ ] At most one `{profile}` marker, and no other `{...}` marker, in the whole pack.
+- [ ] Under `## Parameters`, at most one `{profile}` marker and no other `{...}` marker. (Brace markers in need bodies are covered by the memory check above.)
 - [ ] Needs read as business language — no raw `__dlm`/`__c` names or `equals`/`joined to … where` operators in the prose.
 - [ ] A required scope selector (when the request needs one) appears on **every** structured need.
 - [ ] No `## Business Concept Scope` section.
-- [ ] Every cited object/field/search index exists in the schema you verified; search needs cite a real `search_index` object.
+- [ ] Every cited object/field/search index exists in the schema you verified; each search need cites one real `*_index__dlm` that passed the checks in [search-needs.md](search-needs.md).
 - [ ] No credentials, real personal records, internal discussion, or deployment instructions anywhere in the pack.
